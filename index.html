@@ -343,8 +343,8 @@ const DIAGRAMS = {
       lines:[aimL([6,bw(2)],[bw(1)+.16,2.95]), {pts:[[bw(1),3],AIM.BL],k:'ob',arrow:1}, {pts:[[6,4-bw(2)],[bw(1)+.16,1.05]],k:'thin'}, {pts:[[bw(1),1],AIM.TL],k:'obg',arrow:1}] }; },
   pat3_large5(){
     const g=(2-HB)/6, odd=[1,3,5,7,9,11,13,15].map((n,i)=>ob(2,2+(i-1)*g,n)), even=[2,4,6,8,10,12,14].map((n,i)=>ob(6,2-i*g,n));
-    return { balls:[...odd,...even, cue(2,1), gh(5.45,3.1)],
-      lines:[aimL([2,1],[1.97,2-g-.17]), pot([2,2-g],'BL'), path([[2.03,2-g-.12],[5.45,3.1]]), {pts:[[6,2],AIM.TR],k:'obg',arrow:1}] };
+    return { balls:[...odd,...even, cue(2.51,.54), gh(5.45,3.1)],
+      lines:[aimL([2.51,.54],[2.15,1.48]), pot([2,2-g],'BL'), path([[2.12,2-g-.14],[5.45,3.1]]), {pts:[[6,2],AIM.TR],k:'obg',arrow:1}] };
   },
   pat3_large6(){
     const g=(2-HB)/6, left=[15,13,11,9,7,5,3,1].map((n,i)=>ob(HB+i*g,2,n)), right=[2,4,6,8,10,12,14].map((n,i)=>ob(6+i*g,2,n));
