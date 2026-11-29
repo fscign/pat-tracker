@@ -609,6 +609,7 @@ TESTS.push(
     'Every rack starts with a new break and ball in hand.',
     'Run out and you win the rack: +1. Fail and you lose it: −1. You start at 0.',
     'Reach +10 and the next game is played with one more ball. Reach −10 and the next game is played with one ball less.',
+    'The book plays to 10. For a shorter game you can set the target anywhere from 5 to 15 before the first rack.',
     'For a lost rack, note which ball you missed and why (missed shot, easy miss, hard miss, bad position, foul).'] }
 );
 const isGame=t=>!!(t&&t.game);
@@ -645,10 +646,10 @@ function gameCalc(test, sc){
       strikes:F.filter((f,i)=>f.a===10).length, spares:F.filter(f=>f.a!==10&&num(f.b)&&f.a+f.b===10).length, ver:Math.min(2,Math.max(0,sc['meta.ver']||0)) };
   }
   if(test.game==='xball'){
-    const n=Math.min(15,Math.max(2,sc['meta.n']||9)), racks=[]; let score=0, end=null;
+    const n=Math.min(15,Math.max(2,sc['meta.n']||9)), G=Math.min(15,Math.max(5,sc['meta.goal']||10)), racks=[]; let score=0, end=null;
     for(let i=0;i<200;i++){ const v=sc['x'+i]; if(typeof v!=='number') break; const win=v===100; score+=win?1:-1;
-      racks.push({ i, win, ball:win?null:(v||null), fault:sc['xf'+i]||0, score }); if(score>=10){ end='up'; break; } if(score<=-10){ end='down'; break; } }
-    return { ...base, kind:'xball', n, racks, score, end, total:score, complete:!!end, doneCount:racks.length, startedCount:racks.length,
+      racks.push({ i, win, ball:win?null:(v||null), fault:sc['xf'+i]||0, score }); if(score>=G){ end='up'; break; } if(score<=-G){ end='down'; break; } }
+    return { ...base, kind:'xball', n, G, racks, score, end, total:score, complete:!!end, doneCount:racks.length, startedCount:racks.length,
       wins:racks.filter(r=>r.win).length, next:end==='up'?Math.min(15,n+1):end==='down'?Math.max(2,n-1):n };
   }
   return base;
@@ -931,7 +932,7 @@ const bowlMark=(f,i)=>{ const n=v=>typeof v==='number', m=v=>v===10?'X':v===0?'-
 function gameSub(t,c){
   if(c.kind==='eo') return `${c.D.n} · ${c.doneCount} of 10 racks`;
   if(c.kind==='bowl') return `${BOWL_VER[c.ver]} · ${c.doneCount} of 10 frames`;
-  return `${c.n} balls · ${c.racks.length} racks${c.end?(c.end==='up'?' · reached +10':' · reached −10'):''}`;
+  return `${c.n} balls · ${c.racks.length} racks${c.end?(c.end==='up'?' · reached +'+c.G:' · reached −'+c.G):''}`;
 }
 const gameNum=(t,c)=>c.kind==='xball'?`${c.score>0?'+':''}${c.score}`:String(c.total);
 function homeGames(){
@@ -954,7 +955,7 @@ function gameRules(t){ return `<details class="card how"><summary>Rules</summary
 function vGame(s,t,c){
   let h=topBar(t.name,true)+'<main>';
   h+=`<section class="card hero"><div class="hero-num"><span class="big">${gameNum(t,c)}</span><span class="of">${c.kind==='eo'?`of ${c.D.max} · goal ${c.D.goal}`:c.kind==='bowl'?'of 300':`score · ${c.n} balls`}</span></div>`;
-  if(c.kind==='xball'){ const pct=(c.score+10)/20*100; h+=`<div class="xbar"><span class="xmid"></span><div class="xfill ${c.score>=0?'up':'down'}" style="${c.score>=0?`left:50%;width:${pct-50}%`:`left:${pct}%;width:${50-pct}%`}"></div></div><div class="xlab"><span>−10</span><span>0</span><span>+10</span></div>`; }
+  if(c.kind==='xball'){ const pct=(c.score+c.G)/(2*c.G)*100; h+=`<div class="xbar"><span class="xmid"></span><div class="xfill ${c.score>=0?'up':'down'}" style="${c.score>=0?`left:50%;width:${pct-50}%`:`left:${pct}%;width:${50-pct}%`}"></div></div><div class="xlab"><span>−${c.G}</span><span>0</span><span>+${c.G}</span></div>`; }
   h+=`<div class="hero-foot"><span>${gameSub(t,c)}</span><label class="date">Date <input type="date" id="sess-date" data-chg="date" value="${s.date}"></label></div></section>`;
   h+=gameRules(t);
   if(c.kind==='eo') h+=eoEditor(s,t,c);
@@ -985,8 +986,8 @@ function bowlEditor(s,t,c){
   return h+`</section>`;
 }
 function xbEditor(s,t,c){
-  let h=`<section class="card"><h3>Balls in this game</h3><div class="counter"><button class="cbtn" data-act="xn" data-d="-1"${c.n<=2||c.racks.length?' disabled':''} aria-label="One ball less">&minus;</button><span class="cval num">${c.n}</span><button class="cbtn" data-act="xn" data-d="1"${c.n>=15||c.racks.length?' disabled':''} aria-label="One ball more">+</button></div>${c.racks.length?'<p class="fine">Fixed once the first rack is entered.</p>':''}</section>`;
-  if(c.end) h+=`<section class="card"><p class="okmsg">${c.end==='up'?`You reached +10. Next game: ${c.next} balls.`:`You reached −10. Next game: ${c.next} balls.`}</p><button class="btn primary" data-act="xnext">Start the next game with ${c.next} balls</button></section>`;
+  let h=`<section class="card"><h3>Balls in this game</h3><div class="counter"><button class="cbtn" data-act="xn" data-d="-1"${c.n<=2||c.racks.length?' disabled':''} aria-label="One ball less">&minus;</button><span class="cval num">${c.n}</span><button class="cbtn" data-act="xn" data-d="1"${c.n>=15||c.racks.length?' disabled':''} aria-label="One ball more">+</button></div></section><section class="card"><h3>Target (plus or minus)</h3><div class="counter"><button class="cbtn" data-act="xg" data-d="-1"${c.G<=5||c.racks.length?' disabled':''} aria-label="Lower target">&minus;</button><span class="cval num">${c.G}</span><button class="cbtn" data-act="xg" data-d="1"${c.G>=15||c.racks.length?' disabled':''} aria-label="Higher target">+</button></div><p class="fine">${c.racks.length?'Balls and target are fixed once the first rack is entered.':'The book plays to 10. Choose 5 to 15.'}</p></section>`;
+  if(c.end) h+=`<section class="card"><p class="okmsg">${c.end==='up'?`You reached +${c.G}. Next game: ${c.next} balls.`:`You reached −${c.G}. Next game: ${c.next} balls.`}</p><button class="btn primary" data-act="xnext">Start the next game with ${c.next} balls</button></section>`;
   else h+=`<section class="card"><h3>Rack ${c.racks.length+1}</h3><div class="xbtns"><button class="btn xwin" data-act="xres" data-v="100">Ran out (+1)</button><button class="btn xlose" data-act="xres" data-v="0">Missed (−1)</button></div></section>`;
   const last=c.racks[c.racks.length-1];
   if(last&&!last.win){ const key='x'+last.i, fk='xf'+last.i;
@@ -1019,7 +1020,7 @@ function insightsGame(t,any){
   const all=any.map(s=>({ s, c:calcOf(s) })), done=all.filter(x=>x.c.complete);
   let h='';
   if(t.game==='xball'){
-    if(!done.length) return `<p class="empty">Finish a game (reach +10 or −10) to start the chart of how many balls you play with.</p>`;
+    if(!done.length) return `<p class="empty">Finish a game (reach the plus or minus target) to start the chart of how many balls you play with.</p>`;
     const pts=done.map(x=>({ v:x.c.next, label:fmtDate(x.s.date) }));
     h+=`<section class="card"><h3>Balls for the next game</h3>${trendChart(pts,null,'')}<dl class="stats"><div><dt>Games</dt><dd>${done.length}</dd></div><div><dt>Up</dt><dd>${done.filter(x=>x.c.end==='up').length}</dd></div><div><dt>Down</dt><dd>${done.filter(x=>x.c.end==='down').length}</dd></div><div><dt>Now</dt><dd>${pts[pts.length-1].v}</dd></div></dl></section>`;
     const fc={}; all.forEach(x=>x.c.racks.forEach(r=>{ if(r.fault) fc[r.fault]=(fc[r.fault]||0)+1; }));
@@ -1348,7 +1349,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act, v=S.view, s=v.id?sess(v.id):null;
   if(a==='tab') go({ name:b.dataset.v });
   else if(a==='start'){ const tid=b.dataset.test, n=newSession(tid), prev=sorted(tid).map(calcOf).pop();
-    if(prev&&tid==='xball') n.scores['meta.n']=prev.complete?prev.next:prev.n;
+    if(prev&&tid==='xball'){ n.scores['meta.n']=prev.complete?prev.next:prev.n; n.scores['meta.goal']=prev.G; }
     if(prev&&tid==='eo') n.scores['meta.deg']=prev.deg;
     if(prev&&tid==='bowl') n.scores['meta.ver']=prev.ver;
     persist(); go({ name:'session', id:n.id }); }
@@ -1376,12 +1377,13 @@ document.addEventListener('click',e=>{
     const c=calcOf(s), f=c.F[v.fr!=null?v.fr:fr], cur=v.fr!=null?v.fr:fr;
     if(cur<9&&(f.a===10||typeof f.b==='number')) v.fr=cur+1;
     render(true); }
+  else if(a==='xg'){ const c=calcOf(s); gSet(s,'meta.goal',Math.min(15,Math.max(5,c.G+(+b.dataset.d)))); render(true); }
   else if(a==='xn'){ const c=calcOf(s); gSet(s,'meta.n',Math.min(15,Math.max(2,c.n+(+b.dataset.d)))); render(true); }
-  else if(a==='xres'){ const c=calcOf(s); if(c.end) return; s.scores['x'+c.racks.length]=+b.dataset.v; if(!('meta.n' in s.scores)) s.scores['meta.n']=c.n; touch(s); render(true); }
+  else if(a==='xres'){ const c=calcOf(s); if(c.end) return; s.scores['x'+c.racks.length]=+b.dataset.v; if(!('meta.n' in s.scores)) s.scores['meta.n']=c.n; if(!('meta.goal' in s.scores)) s.scores['meta.goal']=c.G; touch(s); render(true); }
   else if(a==='xball'){ const k=b.dataset.key, val=+b.dataset.val; s.scores[k]=s.scores[k]===val?0:val; touch(s); render(true); }
   else if(a==='xfault'){ const c=calcOf(s), r=c.racks[c.racks.length-1]; if(!r) return; const k='xf'+r.i, val=+b.dataset.v; if(s.scores[k]===val) delete s.scores[k]; else s.scores[k]=val; touch(s); render(true); }
   else if(a==='xundo'){ const c=calcOf(s), r=c.racks[c.racks.length-1]; if(!r) return; delete s.scores['x'+r.i]; delete s.scores['xf'+r.i]; touch(s); render(true); }
-  else if(a==='xnext'){ const c=calcOf(s); s.finished=true; touch(s); const n2=newSession('xball'); n2.scores['meta.n']=c.next; persist(); go({ name:'session', id:n2.id }); }
+  else if(a==='xnext'){ const c=calcOf(s); s.finished=true; touch(s); const n2=newSession('xball'); n2.scores['meta.n']=c.next; n2.scores['meta.goal']=c.G; persist(); go({ name:'session', id:n2.id }); }
   else if(a==='mirror'){ S.prefs.mirror=!S.prefs.mirror; persist(); render(true); }
   else if(a==='list') go({ name:'session', id:v.id });
   else if(a==='prev'||a==='next'){ const t=testById(s.test), d=a==='next'?1:-1; let ci=v.ci, pi=(v.pi||0)+d;

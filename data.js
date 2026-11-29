@@ -335,6 +335,7 @@ TESTS.push(
     'Every rack starts with a new break and ball in hand.',
     'Run out and you win the rack: +1. Fail and you lose it: −1. You start at 0.',
     'Reach +10 and the next game is played with one more ball. Reach −10 and the next game is played with one ball less.',
+    'The book plays to 10. For a shorter game you can set the target anywhere from 5 to 15 before the first rack.',
     'For a lost rack, note which ball you missed and why (missed shot, easy miss, hard miss, bad position, foul).'] }
 );
 const isGame=t=>!!(t&&t.game);
@@ -371,10 +372,10 @@ function gameCalc(test, sc){
       strikes:F.filter((f,i)=>f.a===10).length, spares:F.filter(f=>f.a!==10&&num(f.b)&&f.a+f.b===10).length, ver:Math.min(2,Math.max(0,sc['meta.ver']||0)) };
   }
   if(test.game==='xball'){
-    const n=Math.min(15,Math.max(2,sc['meta.n']||9)), racks=[]; let score=0, end=null;
+    const n=Math.min(15,Math.max(2,sc['meta.n']||9)), G=Math.min(15,Math.max(5,sc['meta.goal']||10)), racks=[]; let score=0, end=null;
     for(let i=0;i<200;i++){ const v=sc['x'+i]; if(typeof v!=='number') break; const win=v===100; score+=win?1:-1;
-      racks.push({ i, win, ball:win?null:(v||null), fault:sc['xf'+i]||0, score }); if(score>=10){ end='up'; break; } if(score<=-10){ end='down'; break; } }
-    return { ...base, kind:'xball', n, racks, score, end, total:score, complete:!!end, doneCount:racks.length, startedCount:racks.length,
+      racks.push({ i, win, ball:win?null:(v||null), fault:sc['xf'+i]||0, score }); if(score>=G){ end='up'; break; } if(score<=-G){ end='down'; break; } }
+    return { ...base, kind:'xball', n, G, racks, score, end, total:score, complete:!!end, doneCount:racks.length, startedCount:racks.length,
       wins:racks.filter(r=>r.win).length, next:end==='up'?Math.min(15,n+1):end==='down'?Math.max(2,n-1):n };
   }
   return base;
