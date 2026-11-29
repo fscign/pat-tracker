@@ -95,7 +95,7 @@ const DIAGRAMS = {
   },
   pat2_follow(){
     const a=straightSet([[2,.2],[2,.47],[2,.74]],'TL',5,[1,2,3]), b=straightSet([[3,3.26],[3,3.53],[3,3.8]],'BL',6,[4,5,6]);
-    return { balls:[...a.balls,...b.balls], lines:[...a.lines,...b.lines], notes:[{p:[5.35,1.75],text:'cue ball on this line'},{p:[6.35,2.6],text:'cue ball on this line'}] };
+    return { balls:[...a.balls,...b.balls], lines:[...a.lines,...b.lines] };
   },
   pat2_draw(){
     const a=straightSet([[2,.11],[2,.33],[2,.55]],'TL',5), b=straightSet([[1,3.5],[1,3.695],[1,3.89]],'BL',5);
