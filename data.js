@@ -98,7 +98,7 @@ const DIAGRAMS = {
     return { balls:[...a.balls,...b.balls], lines:[...a.lines,...b.lines] };
   },
   pat2_draw(){
-    const a=straightSet([[2,.11],[2,.33],[2,.55]],'TL',5), b=straightSet([[1,3.5],[1,3.695],[1,3.89]],'BL',5);
+    const a=straightSet([[2,.11],[2,.33],[2,.55]],'TL',5), b=straightSet([[1,3.45],[1,3.67],[1,3.89]],'BL',5);
     return { balls:[...a.balls,...b.balls], lines:[...a.lines,...b.lines], zones:[rect(6.5,0,8,4,'Position zone',[7.6,2])] };
   },
   pat3_draw(){
