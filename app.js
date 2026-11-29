@@ -280,7 +280,7 @@ function eoEditor(s,t,c){
 }
 function bowlEditor(s,t,c){
   const fr=Math.min(9,Math.max(0,S.view.fr!=null?S.view.fr:Math.min(9,c.F.findIndex((f,i)=>i<9?!(f.a===10||typeof f.b==='number'):true))));
-  let h=`<section class="card"><h3>Version</h3><div class="seg">${BOWL_VER.map((v,i)=>`<button class="${c.ver===i?'on':''}" data-act="bver" data-v="${i}">${v.replace(' version','')}</button>`).join('')}</div></section>`;
+  let h=`<section class="card"><h3>Version</h3><div class="seg">${BOWL_VER.map((v,i)=>i===1&&c.ver!==1?'':`<button class="${c.ver===i?'on':''}" data-act="bver" data-v="${i}">${v.replace(' version','')}</button>`).join('')}</div></section>`;
   h+=`<section class="card"><div class="bsheet">${c.F.map((f,i)=>{ const mk=bowlMark(f,i); return `<button class="bf${i===fr?' on':''}" data-act="bfr" data-v="${i}"><span class="bn">${i+1}</span><span class="bm">${mk.map(x=>`<i>${x}</i>`).join('')}</span><b class="num">${c.cum[i]!=null?c.cum[i]:''}</b></button>`; }).join('')}</div><p class="fine">Tap a frame to enter or change it.</p></section>`;
   const f=c.F[fr], n=v=>typeof v==='number', K=x=>`f${fr}${x}`;
   h+=`<section class="card entry"><div class="entry-head"><h3>Frame ${fr+1}</h3></div>`;

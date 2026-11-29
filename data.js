@@ -322,12 +322,14 @@ TESTS.push(
     'Pro and World Star: aim for a run of 20 or 30 balls per rack, not more.',
     'A game is 10 racks. Move up a level after reaching the goal twice in a row.'] },
   { id:'bowl', name:'Bowliards', short:'Bowliards', sub:'10 frames scored like bowling, max 300', game:'bowl', cats:[], how:[
-    'Ten balls per rack (frame). After the break you start with ball in hand behind the head string.',
+    'Ten balls per rack (frame). Break every frame. Balls potted on the break are spotted, so you always start with all 10 balls on the table and ball in hand behind the head string.',
+    'Call every shot. A ball potted on a foul or a ball you did not call is spotted and does not count.',
+    'Original: pot the balls in any order. Rotation: always hit the lowest numbered ball first.',
     'You get two innings per frame. Note the balls potted in the first inning; the second inning continues from where the balls lie.',
     'All 10 balls in the first inning is a strike: the next two innings are added to that frame.',
     'All 10 balls with the second inning is a spare: the next inning is added to that frame.',
     'Tenth frame: after a strike you get two more innings, after a spare one more. A perfect game is 300.',
-    'Choose the version you played (Original, 8-Ball or Rotation). The scoring is the same; it is saved with the game.'] },
+    'Choose the version you played (Original or Rotation). The scoring is the same; it is saved with the game.'] },
   { id:'xball', name:'Progressive X-Ball', short:'X-Ball', sub:'Run-outs against yourself, the number of balls adapts', game:'xball', cats:[], how:[
     '9-ball rules. Start with a set number of balls, for example 9. Open break, then try to run the table.',
     'Every rack starts with a new break and ball in hand.',
