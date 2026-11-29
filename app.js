@@ -275,7 +275,7 @@ function eoEditor(s,t,c){
   let h=`<section class="card"><h3>Level</h3><div class="chips lv" style="grid-template-columns:repeat(5,minmax(0,1fr))">${EO_DEG.map((D,i)=>`<button class="chip lvchip${c.deg===i+1?' on':''}" data-act="eodeg" data-v="${i+1}" aria-pressed="${c.deg===i+1}">${i+1}</button>`).join('')}</div><p class="fine">${c.D.n}: ${c.D.fails?`${c.D.fails} miss${c.D.fails>1?'es':''} allowed per rack`:'no misses allowed'}, up to ${c.D.rack} per rack, goal ${c.D.goal} after 10 racks.</p></section>`;
   h+=`<section class="card entry"><div class="entry-head"><h3>Balls per rack</h3></div>`;
   for(let i=0;i<10;i++){ const key='r'+i, v=s.scores[key];
-    h+=`<div class="field"><span class="flabel">Rack ${i+1}</span>${c.D.rack<=15?chips(key,{min:0,max:c.D.rack},v):counter(key,v)}</div>`; }
+    h+=`<div class="field"><span class="flabel">Rack ${i+1}</span>${c.D.rack<=15?chips(key,{min:0,max:c.D.rack},v):counter(key,v,{max:c.D.rack,zero:false,full:'Full run ('+c.D.rack+')'})}</div>`; }
   return h+`<div class="sum-row"><div><span class="big ${c.complete?(c.reached?'good':'bad'):''}">${c.total}</span><span class="of">${c.complete?(c.reached?'goal reached':`${c.D.goal-c.total} short of the goal`):`after ${c.doneCount} rack${c.doneCount===1?'':'s'}`}</span></div></div></section>`;
 }
 function bowlEditor(s,t,c){
@@ -448,9 +448,11 @@ function vSession(){
   return h;
 }
 
-function counter(key,val){
-  const has=typeof val==='number';
-  return `<div class="counter"><button class="cbtn" data-act="step" data-key="${key}" data-d="-1" aria-label="One fewer"${has&&val>0?'':' disabled'}>&minus;</button><span class="cval num${has?'':' dim'}">${has?val:'&middot;'}</span><button class="cbtn" data-act="step" data-key="${key}" data-d="1" aria-label="One more">+</button>${has?'':`<button class="btn ghost zero" data-act="set" data-key="${key}" data-val="0">No errors</button>`}${has?`<button class="link clear" data-act="clr" data-key="${key}">Clear</button>`:''}</div>`;
+function counter(key,val,o={}){
+  const has=typeof val==='number', max=o.max, z=o.zero===undefined?'No errors':o.zero;
+  const mx=max!=null?` data-max="${max}"`:'';
+  const quick=has?'':[z?`<button class="btn ghost zero" data-act="set" data-key="${key}" data-val="0">${z}</button>`:'', o.full?`<button class="btn ghost zero" data-act="set" data-key="${key}" data-val="${max}">${o.full}</button>`:''].join('');
+  return `<div class="counter"><button class="cbtn" data-act="step" data-key="${key}" data-d="-1" aria-label="One fewer"${has&&val>0?'':' disabled'}>&minus;</button><span class="cval num${has?'':' dim'}">${has?val:'&middot;'}</span><button class="cbtn" data-act="step" data-key="${key}" data-d="1"${mx} aria-label="One more"${has&&max!=null&&val>=max?' disabled':''}>+</button>${quick}${has?`<button class="link clear" data-act="clr" data-key="${key}">Clear</button>`:''}</div>`;
 }
 function chips(key,f,val){
   if(f.counter) return counter(key,val);
@@ -663,7 +665,7 @@ document.addEventListener('click',e=>{
   else if(a==='drill') go({ name:'drill', id:v.id, ci:+b.dataset.ci, pi:0, from:v.name });
   else if(a==='part'){ v.pi=+b.dataset.pi; render(true); }
   else if(a==='set'){ const k=b.dataset.key, val=+b.dataset.val; if(s.scores[k]===val) delete s.scores[k]; else s.scores[k]=val; if(s.finished&&!hasData(s)) s.finished=false; touch(s); render(true); }
-  else if(a==='step'){ const k=b.dataset.key, cur=typeof s.scores[k]==='number'?s.scores[k]:0; s.scores[k]=Math.max(0,cur+(+b.dataset.d)); touch(s); render(true); }
+  else if(a==='step'){ const k=b.dataset.key, cur=typeof s.scores[k]==='number'?s.scores[k]:0; s.scores[k]=Math.min(b.dataset.max!=null?+b.dataset.max:1e9,Math.max(0,cur+(+b.dataset.d))); touch(s); render(true); }
   else if(a==='clr'){ delete s.scores[b.dataset.key]; touch(s); render(true); }
   else if(a==='t-start'){ const cid=testById(s.test).cats[v.ci].id; stopTimer(s); s.timer={ cat:cid, start:Date.now() }; touch(s); render(true); }
   else if(a==='t-stop'){ stopTimer(s); touch(s); render(true); }
