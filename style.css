@@ -247,3 +247,5 @@ details.how[open] summary{margin-bottom:6px}
 .xr{display:grid;grid-template-columns:34px 1fr 44px 48px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .xr b{text-align:right;font-size:18px}
 .entry-head .link{font-size:14px}
+.flabel.sub{display:block;margin:.5rem 0 .25rem;font-size:.8rem;color:var(--muted)}
+.cin{width:4.2rem;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:.35rem 0;font-size:1.6rem;font-weight:700;color:var(--ink)}

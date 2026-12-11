@@ -202,12 +202,14 @@ async function openPicture(s){
 
 /* ---------- Backup and restore (scores live on this phone) ---------- */
 function backupJSON(){ return JSON.stringify({ app:'pat-tracker', v:1, exported:new Date().toISOString(), sessions:S.sessions.filter(hasData).map(s=>{ const c=Object.assign({},s); if(c.timer){ c.times=Object.assign({},c.times); c.times[c.timer.cat]=Math.round(tOf(s,c.timer.cat)); delete c.timer; } return c; }) }); }
+function migWorkout(sc){ for(let i=0;i<8;i++){ [['b',0],['p',1]].forEach(([o,n])=>{ const k='t5.'+o+'.'+i; if(k in sc){ const nk='t5.d'+(i+1)+'.'+n; if(!(nk in sc)) sc[nk]=sc[k]; delete sc[k]; } }); } return sc; }
 function cleanSession(r){
   if(!r||typeof r.id!=='string'||typeof r.test!=='string'||!testById(r.test)) return null;
   const scores={}; Object.keys(r.scores||{}).forEach(k=>{ const v=r.scores[k]; if(typeof v==='number'&&isFinite(v)) scores[k]=v; });
   const notes={}; Object.keys(r.notes||{}).forEach(k=>{ if(typeof r.notes[k]==='string') notes[k]=r.notes[k].slice(0,2000); });
   const times={}; Object.keys(r.times||{}).forEach(k=>{ const v=r.times[k]; if(typeof v==='number'&&isFinite(v)&&v>=0) times[k]=Math.round(v); });
   const sharedWith=Array.isArray(r.sharedWith)?r.sharedWith.filter(x=>typeof x==='string').slice(0,50):[]; const sharedNames={}; sharedWith.forEach(u=>{ if(r.sharedNames&&typeof r.sharedNames[u]==='string') sharedNames[u]=r.sharedNames[u].slice(0,40); });
+  if(r.test==='tech') migWorkout(scores);
   return { id:r.id.slice(0,40), test:r.test, times, sharedWith, sharedNames, date:/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:today(), created:+r.created||Date.now(), updatedAt:+r.updatedAt||0, scores, notes, finished:!!r.finished };
 }
 function mergeBackup(text){
@@ -239,9 +241,13 @@ const bowlMark=(f,i)=>{ const n=v=>typeof v==='number', m=v=>v===10?'X':v===0?'-
 function gameSub(t,c){
   if(c.kind==='eo') return `${c.D.n} · ${c.doneCount} of 10 racks`;
   if(c.kind==='bowl') return `${BOWL_VER[c.ver]} · ${c.doneCount} of 10 frames`;
+  if(c.kind==='log') return `${c.doneCount} of ${c.L.rows} ${c.L.row.toLowerCase()}s`;
+  if(c.kind==='bstats') return `${c.doneCount} of 100 racks`;
   return `${c.n} balls · ${c.racks.length} racks${c.end?(c.end==='up'?' · reached +'+c.G:' · reached −'+c.G):''}`;
 }
-const gameNum=(t,c)=>c.kind==='xball'?`${c.score>0?'+':''}${c.score}`:String(c.total);
+const fmtMain=(c,v)=>{ v=v==null?c.main:v; return c.L&&c.L.agg!=='sum'?(+v).toFixed(c.L.agg==='ratio'?2:1):String(v); };
+const gameNum=(t,c)=>c.kind==='xball'?`${c.score>0?'+':''}${c.score}`:c.kind==='log'?fmtMain(c):c.kind==='bstats'?`${c.total>0?'+':''}${c.total}`:String(c.total);
+const gameOf=c=>c.kind==='eo'?`of ${c.D.max} · goal ${c.D.goal}`:c.kind==='bowl'?'of 300':c.kind==='log'?(c.L.agg==='sum'?`of ${c.L.max} · target ${c.L.target}`:c.L.agg==='ratio'?`balls per inning · target ${c.L.target}`:`average · target ${c.L.target}`):c.kind==='bstats'?'points':null;
 function homeGames(){
   let h=`<section><h2>Practice games</h2>`;
   TESTS.filter(isGame).forEach(t=>{
@@ -252,6 +258,8 @@ function homeGames(){
     else { const v=done.map(c=>c.total), best=v.length?Math.max(...v):null, last=v.length?v[v.length-1]:null;
       const lvl=t.game==='eo'?(all.length?EO_DEG[all[all.length-1].deg-1].n:'Beginner'):null;
       stats=t.game==='eo'?`<div><dt>Level</dt><dd class="sm">${lvl}</dd></div><div><dt>Games</dt><dd>${done.length}</dd></div><div><dt>Best</dt><dd>${best==null?'&middot;':best}</dd></div><div><dt>Last</dt><dd>${last==null?'&middot;':last}</dd></div>`
+        :t.game==='log'?`<div><dt>Target</dt><dd>${t.log.target}</dd></div><div><dt>Games</dt><dd>${done.length}</dd></div><div><dt>Best</dt><dd>${best==null?'&middot;':fmtMain(done[0],best)}</dd></div><div><dt>Last</dt><dd>${last==null?'&middot;':fmtMain(done[0],last)}</dd></div>`
+        :t.game==='bstats'?`<div><dt>Racks</dt><dd>${all.reduce((a,c)=>a+c.doneCount,0)}</dd></div><div><dt>Series</dt><dd>${done.length}</dd></div><div><dt>Best</dt><dd>${best==null?'&middot;':best}</dd></div><div><dt>Last</dt><dd>${last==null?'&middot;':last}</dd></div>`
         :`<div><dt>Out of</dt><dd>300</dd></div><div><dt>Games</dt><dd>${done.length}</dd></div><div><dt>Best</dt><dd>${best==null?'&middot;':best}</dd></div><div><dt>Last</dt><dd>${last==null?'&middot;':last}</dd></div>`; }
     const sp=t.game==='xball'?'':spark(done.map(c=>c.total).slice(-8),84,34);
     h+=`<article class="card test"><div class="test-head"><div><h3>${t.name}</h3><p>${t.sub}</p></div>${sp}</div><dl class="stats">${stats}</dl><button class="btn primary" data-act="start" data-test="${t.id}">Start ${t.name}</button></article>`;
@@ -261,13 +269,15 @@ function homeGames(){
 function gameRules(t){ return `<details class="card how"><summary>Rules</summary><ul>${t.how.map(x=>`<li>${x}</li>`).join('')}</ul></details>`; }
 function vGame(s,t,c){
   let h=topBar(t.name,true)+'<main>';
-  h+=`<section class="card hero"><div class="hero-num"><span class="big">${gameNum(t,c)}</span><span class="of">${c.kind==='eo'?`of ${c.D.max} · goal ${c.D.goal}`:c.kind==='bowl'?'of 300':`score · ${c.n} balls`}</span></div>`;
+  h+=`<section class="card hero"><div class="hero-num"><span class="big">${gameNum(t,c)}</span><span class="of">${gameOf(c)||`score · ${c.n} balls`}</span></div>`;
   if(c.kind==='xball'){ const pct=(c.score+c.G)/(2*c.G)*100; h+=`<div class="xbar"><span class="xmid"></span><div class="xfill ${c.score>=0?'up':'down'}" style="${c.score>=0?`left:50%;width:${pct-50}%`:`left:${pct}%;width:${50-pct}%`}"></div></div><div class="xlab"><span>−${c.G}</span><span>0</span><span>+${c.G}</span></div>`; }
   h+=`<div class="hero-foot"><span>${gameSub(t,c)}</span><label class="date">Date <input type="date" id="sess-date" data-chg="date" value="${s.date}"></label></div></section>`;
   h+=gameRules(t);
   if(c.kind==='eo') h+=eoEditor(s,t,c);
   if(c.kind==='bowl') h+=bowlEditor(s,t,c);
   if(c.kind==='xball') h+=xbEditor(s,t,c);
+  if(c.kind==='log') h+=logEditor(s,t,c);
+  if(c.kind==='bstats') h+=bsEditor(s,t,c);
   h+=`<div class="actions"><button class="btn primary" data-act="finish"${c.startedCount?'':' disabled'}>${c.complete?'Finish and see result':'See result so far'}</button><button class="btn ghost danger" data-act="askdel">Delete this game</button></div></main>`;
   return h;
 }
@@ -302,8 +312,44 @@ function xbEditor(s,t,c){
   if(c.racks.length) h+=`<section class="card"><div class="entry-head"><h3>Racks</h3><button class="link" data-act="xundo">Undo last rack</button></div><div class="xlist">${[...c.racks].reverse().map(r=>`<div class="xr"><span>${r.i+1}</span><span class="${r.win?'good':'bad'}">${r.win?'X':(r.ball?'Ball '+r.ball:'Lost')}</span><span class="dim">${r.fault?XB_FAULTS[r.fault].k:''}</span><b class="num">${r.score>0?'+':''}${r.score}</b></div>`).join('')}</div></section>`;
   return h;
 }
+function logEditor(s,t,c){
+  const L=c.L; let h=`<section class="card entry"><div class="entry-head"><h3>${L.row}s</h3></div>`;
+  for(let i=0;i<L.rows;i++){ const row=c.rows[i];
+    h+=`<div class="field"><span class="flabel">${L.row} ${i+1}${row.ok?` · <b>${fmtMain({L:{agg:'sum'}},row.p)}</b>`:''}</span>`;
+    L.cols.forEach((col,j)=>{ const key=col.k+i, v=s.scores[key]; let mx=col.max;
+      if(L.sum15){ const o=L.cols[1-j]; mx=Math.max(0,15-(row.r[o.k]||0)); }
+      if(L.cols.length>1) h+=`<span class="flabel sub">${col.label}</span>`;
+      h+=(mx-col.min<=15&&col.min>=0)?chips(key,{min:col.min,max:mx},v):counter(key,v,{min:col.min,max:mx,zero:false,input:1});
+      if(col.def!=null&&typeof v!=='number'&&row.ok) h+=`<p class="fine">Counted as ${col.def} until you change it.</p>`; });
+    h+=`</div>`; }
+  const lab=L.agg==='sum'?'total':L.agg==='ratio'?'balls per inning':'average';
+  return h+`<div class="sum-row"><div><span class="big ${c.complete?(c.reached?'good':'bad'):''}">${fmtMain(c)}</span><span class="of">${lab}${c.complete?'':` after ${c.doneCount} ${L.row.toLowerCase()}${c.doneCount===1?'':'s'}`} · target ${L.target}</span></div></div></section>`;
+}
+function bsEditor(s,t,c){
+  const i=c.racks.length, last=c.racks[i-1];
+  let h='';
+  if(i<100){ const pos=s.scores['p'+i]!=null?s.scores['p'+i]:(last&&last.pos!=null?last.pos:null);
+    h+=`<section class="card entry"><div class="entry-head"><h3>Rack ${i+1}</h3></div>`;
+    h+=`<div class="field"><span class="flabel">Break position</span><div class="chips" style="grid-template-columns:repeat(7,minmax(0,1fr))">${BS_POS.map((p,k)=>`<button class="chip${pos===k?' on':''}" data-act="set" data-key="p${i}" data-val="${k}" title="${BS_POSN[k]}">${p}</button>`).join('')}</div></div>`;
+    h+=`<div class="field"><span class="flabel">Balls potted on the break</span>${chips('n'+i,{min:0,max:9},s.scores['n'+i])}</div>`;
+    h+=`<div class="field"><span class="flabel">Result</span><div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[1,2,3,4,6,5].map(r=>`<button class="chip" data-act="bsres" data-v="${r}">${BS_RES[r].k} (${BS_RES[r].v>0?'+':'−'}${Math.abs(BS_RES[r].v)})</button>`).join('')}</div></div>`;
+    h+=`<div class="field"><span class="flabel">Or the ball you missed</span><div class="chips" style="grid-template-columns:repeat(9,minmax(0,1fr))">${[1,2,3,4,5,6,7,8,9].map(b=>`<button class="chip" data-act="bsres" data-v="${10+b}">${b}</button>`).join('')}</div><p class="fine">A missed ball costs its number. A foul counts as a miss.</p></div></section>`; }
+  else h+=`<section class="card"><p class="okmsg">All 100 racks recorded.</p></section>`;
+  if(i) h+=`<section class="card"><div class="entry-head"><h3>Racks</h3><button class="link" data-act="bsundo">Undo last rack</button></div><div class="xlist">${[...c.racks].reverse().slice(0,30).map(r=>`<div class="xr"><span>${r.i+1}</span><span>${r.pos!=null?BS_POS[r.pos]:''} ${typeof r.balls==='number'?r.balls+' on break':''}</span><span class="${r.R.v>0?'good':'bad'}">${r.R.k}</span><b class="num">${r.R.v>0?'+':''}${r.R.v}</b></div>`).join('')}</div></section>`;
+  return h;
+}
+function bsStats(c){
+  const n=c.racks.length; if(!n) return '';
+  const cnt={}; c.racks.forEach(r=>{ const k=r.r>10?'miss':r.r; cnt[k]=(cnt[k]||0)+1; });
+  const pct=k=>Math.round((cnt[k]||0)/n*100)+'%';
+  const bb=c.racks.filter(r=>typeof r.balls==='number'), avgB=bb.length?(bb.reduce((a,r)=>a+r.balls,0)/bb.length).toFixed(1):'·';
+  const byPos=BS_POS.map((p,k)=>{ const rr=c.racks.filter(r=>r.pos===k); return rr.length?`${p} ${Math.round(rr.filter(r=>r.r!==5&&r.r!==6&&(r.balls||0)>0).length/rr.length*100)}% (${rr.length})`:null; }).filter(Boolean);
+  return `<section class="card"><h3>Statistics over ${n} rack${n===1?'':'s'}</h3><dl class="stats"><div><dt>Ball on break</dt><dd>${Math.round(c.succ/n*100)}%</dd></div><div><dt>Balls per break</dt><dd>${avgB}</dd></div><div><dt>Run outs</dt><dd>${pct(1)}</dd></div><div><dt>Total</dt><dd>${c.total}</dd></div></dl><p class="fine">Push outs ${pct(2)} · full safes ${pct(3)} · part safes ${pct(4)} · misses ${pct('miss')} · break fouls ${pct(5)} · nothing on break ${pct(6)}</p>${byPos.length?`<p class="fine">Ball on the break by position: ${byPos.join(' · ')}</p>`:''}</section>`;
+}
 function gameResultBody(t,c,sc){
   let h='';
+  if(c.kind==='log'){ h+=`<section class="card"><h3>${c.L.row}s</h3><div class="racks">${c.rows.map((x,i)=>`<span class="rk ${x.ok?'':'re'}"><small>${i+1}</small>${x.ok?(c.L.agg==='ratio'?x.r.a+(x.r.b!=null&&x.r.b<15?'/'+x.r.b:''):x.p):'&middot;'}</span>`).join('')}</div><p class="fine">${c.L.agg==='ratio'?'Innings per rack (balls banked if fewer than 15). ':''}Target ${c.L.target}.</p></section>`; }
+  if(c.kind==='bstats') h+=bsStats(c);
   if(c.kind==='eo'){ h+=`<section class="card"><h3>Racks</h3><div class="racks">${c.vals.map((v,i)=>`<span class="rk ${typeof v!=='number'?'re':v>=c.D.rack?'r15':''}"><small>${i+1}</small>${typeof v==='number'?v:'&middot;'}</span>`).join('')}</div><p class="fine">${c.D.n} level. Goal ${c.D.goal}, maximum ${c.D.max}.</p></section>`; }
   if(c.kind==='bowl'){ h+=`<section class="card"><div class="bsheet ro">${c.F.map((f,i)=>`<div class="bf"><span class="bn">${i+1}</span><span class="bm">${bowlMark(f,i).map(x=>`<i>${x}</i>`).join('')}</span><b class="num">${c.cum[i]!=null?c.cum[i]:''}</b></div>`).join('')}</div><p class="fine">${BOWL_VER[c.ver]} · ${c.strikes} strike${c.strikes===1?'':'s'} · ${c.spares} spare${c.spares===1?'':'s'}</p></section>`; }
   if(c.kind==='xball'){ const fc={}; c.racks.forEach(r=>{ if(r.fault) fc[r.fault]=(fc[r.fault]||0)+1; });
@@ -313,11 +359,12 @@ function gameResultBody(t,c,sc){
 function vResultGame(s,t,c){
   const prev=sorted(t.id).filter(x=>x.id!==s.id&&calcOf(x).complete).map(calcOf);
   let h=topBar(`${t.name} result`,true)+'<main>';
-  h+=`<section class="card hero"><p class="eyebrow">${fmtDate(s.date)} · ${gameSub(t,c)}</p><div class="hero-num"><span class="big">${gameNum(t,c)}</span><span class="of">${c.kind==='eo'?`of ${c.D.max} · goal ${c.D.goal}`:c.kind==='bowl'?'of 300':'final score'}</span></div><div class="pills">`;
+  h+=`<section class="card hero"><p class="eyebrow">${fmtDate(s.date)} · ${gameSub(t,c)}</p><div class="hero-num"><span class="big">${gameNum(t,c)}</span><span class="of">${gameOf(c)||'final score'}</span></div><div class="pills">`;
   if(c.kind==='eo'&&c.complete) h+=c.reached?`<span class="pill good">Goal reached</span>`:`<span class="pill bad">${c.D.goal-c.total} short of the goal</span>`;
   if(c.kind!=='xball'&&c.complete&&prev.length&&c.total>Math.max(...prev.map(p=>p.total))) h+=`<span class="pill good">Personal best</span>`;
   if(c.kind==='eo'&&c.reached){ const same=sorted(t.id).filter(x=>calcOf(x).complete&&calcOf(x).deg===c.deg).map(calcOf); const n=same.length;
     if(n>=2&&same[n-1].reached&&same[n-2].reached&&c.deg<5) h+=`<span class="pill good">Goal reached twice in a row: move up to ${EO_DEG[c.deg].n}</span>`; }
+  if(c.kind==='log'&&c.complete) h+=c.reached?`<span class="pill good">Target reached</span>`:`<span class="pill bad">Below the target of ${c.L.target}</span>`;
   if(!c.complete) h+=`<span class="pill warn">Not finished</span>`;
   h+=`</div></section>`+gameResultBody(t,c,s.scores);
   h+=`<div class="actions"><button class="btn primary" data-act="edit">Edit</button>${C()&&s?`<button class="btn" data-act="share">${(s.sharedWith||[]).length?`Shared with ${(s.sharedWith||[]).map(u=>esc((s.sharedNames||{})[u]||'someone')).join(', ')}`:'Share this game'}</button>`:''}<button class="btn" data-act="copy">Copy summary</button><button class="btn ghost danger" data-act="askdel">Delete this game</button></div></main>`;
@@ -337,8 +384,9 @@ function insightsGame(t,any){
   }
   if(!done.length) return `<p class="empty">Finish a full game to start the trend chart.</p>`;
   const pts=done.map(x=>({ v:x.c.total, label:fmtDate(x.s.date) })), vals=pts.map(p=>p.v);
-  const target=t.game==='eo'?done[done.length-1].c.D.goal:null;
-  h+=`<section class="card"><h3>Total per game</h3>${trendChart(pts,target,'')}<dl class="stats"><div><dt>Games</dt><dd>${vals.length}</dd></div><div><dt>Best</dt><dd>${Math.max(...vals)}</dd></div><div><dt>Average</dt><dd>${Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)}</dd></div><div><dt>Last</dt><dd>${vals[vals.length-1]}</dd></div></dl></section>`;
+  const target=t.game==='eo'?done[done.length-1].c.D.goal:t.game==='log'?t.log.target:null;
+  h+=`<section class="card"><h3>Total per game</h3>${trendChart(pts,target,'')}<dl class="stats"><div><dt>Games</dt><dd>${vals.length}</dd></div><div><dt>Best</dt><dd>${Math.max(...vals)}</dd></div><div><dt>Average</dt><dd>${t.game==='log'&&t.log.agg!=='sum'?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2):Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)}</dd></div><div><dt>Last</dt><dd>${vals[vals.length-1]}</dd></div></dl></section>`;
+  if(t.game==='bstats'){ const big={ kind:'bstats', racks:all.flatMap(x=>x.c.racks), total:all.reduce((a,x)=>a+x.c.total,0) }; big.succ=big.racks.filter(r=>r.r!==5&&r.r!==6&&(r.balls||0)>0).length; h+=bsStats(big).replace(/<h3>Statistics over/,'<h3>All series, statistics over'); }
   if(t.game==='bowl'){ const st=done.reduce((a,x)=>a+x.c.strikes,0), spn=done.reduce((a,x)=>a+x.c.spares,0);
     h+=`<section class="card"><h3>Strikes and spares</h3><p>${(st/done.length).toFixed(1)} strikes and ${(spn/done.length).toFixed(1)} spares per game on average.</p></section>`; }
   return h;
@@ -347,6 +395,8 @@ function gameText(s,t,c){
   const L=[`${t.name}, ${fmtDate(s.date)}`];
   if(c.kind==='eo') L.push(`${c.D.n}: ${c.total} of ${c.D.max} (goal ${c.D.goal})`, 'Racks: '+c.vals.map(v=>typeof v==='number'?v:'-').join(', '));
   if(c.kind==='bowl') L.push(`${BOWL_VER[c.ver]}: ${c.total}`, 'Frames: '+c.F.map((f,i)=>bowlMark(f,i).filter(Boolean).join(' ')||'-').join(' | '));
+  if(c.kind==='log') L.push(`${gameOf(c)}: ${fmtMain(c)}`, `${c.L.row}s: `+c.rows.map(x=>x.ok?x.p:'-').join(', '));
+  if(c.kind==='bstats') L.push(`${c.racks.length} racks: ${c.total} points`);
   if(c.kind==='xball') L.push(`${c.n} balls: score ${c.score>0?'+':''}${c.score} after ${c.racks.length} racks${c.end?`, next game ${c.next} balls`:''}`);
   return L.join('\n');
 }
@@ -449,10 +499,10 @@ function vSession(){
 }
 
 function counter(key,val,o={}){
-  const has=typeof val==='number', max=o.max, z=o.zero===undefined?'No errors':o.zero;
+  const has=typeof val==='number', max=o.max, mn=o.min||0, z=o.zero===undefined?'No errors':o.zero;
   const mx=max!=null?` data-max="${max}"`:'';
   const quick=has?'':[z?`<button class="btn ghost zero" data-act="set" data-key="${key}" data-val="0">${z}</button>`:'', o.full?`<button class="btn ghost zero" data-act="set" data-key="${key}" data-val="${max}">${o.full}</button>`:''].join('');
-  return `<div class="counter"><button class="cbtn" data-act="step" data-key="${key}" data-d="-1" aria-label="One fewer"${has&&val>0?'':' disabled'}>&minus;</button><span class="cval num${has?'':' dim'}">${has?val:'&middot;'}</span><button class="cbtn" data-act="step" data-key="${key}" data-d="1"${mx} aria-label="One more"${has&&max!=null&&val>=max?' disabled':''}>+</button>${quick}${has?`<button class="link clear" data-act="clr" data-key="${key}">Clear</button>`:''}</div>`;
+  return `<div class="counter"><button class="cbtn" data-act="step" data-key="${key}" data-d="-1"${mn?` data-min="${mn}"`:''} aria-label="One fewer"${has&&val>mn?'':' disabled'}>&minus;</button>${o.input?`<input class="cval num cin" type="text" inputmode="numeric" pattern="-?[0-9]*" data-chg="num" data-key="${key}" data-min="${mn}" data-max="${max!=null?max:''}" value="${has?val:''}" placeholder="&middot;" aria-label="Value">`:`<span class="cval num${has?'':' dim'}">${has?val:'&middot;'}</span>`}<button class="cbtn" data-act="step" data-key="${key}" data-d="1"${mx} aria-label="One more"${has&&max!=null&&val>=max?' disabled':''}>+</button>${quick}${has?`<button class="link clear" data-act="clr" data-key="${key}">Clear</button>`:''}</div>`;
 }
 function chips(key,f,val){
   if(f.counter) return counter(key,val);
@@ -665,7 +715,7 @@ document.addEventListener('click',e=>{
   else if(a==='drill') go({ name:'drill', id:v.id, ci:+b.dataset.ci, pi:0, from:v.name });
   else if(a==='part'){ v.pi=+b.dataset.pi; render(true); }
   else if(a==='set'){ const k=b.dataset.key, val=+b.dataset.val; if(s.scores[k]===val) delete s.scores[k]; else s.scores[k]=val; if(s.finished&&!hasData(s)) s.finished=false; touch(s); render(true); }
-  else if(a==='step'){ const k=b.dataset.key, cur=typeof s.scores[k]==='number'?s.scores[k]:0; s.scores[k]=Math.min(b.dataset.max!=null?+b.dataset.max:1e9,Math.max(0,cur+(+b.dataset.d))); touch(s); render(true); }
+  else if(a==='step'){ const k=b.dataset.key, cur=typeof s.scores[k]==='number'?s.scores[k]:0; s.scores[k]=Math.min(b.dataset.max!=null?+b.dataset.max:1e9,Math.max(b.dataset.min!=null?+b.dataset.min:0,cur+(+b.dataset.d))); touch(s); render(true); }
   else if(a==='clr'){ delete s.scores[b.dataset.key]; touch(s); render(true); }
   else if(a==='t-start'){ const cid=testById(s.test).cats[v.ci].id; stopTimer(s); s.timer={ cat:cid, start:Date.now() }; touch(s); render(true); }
   else if(a==='t-stop'){ stopTimer(s); touch(s); render(true); }
@@ -685,6 +735,8 @@ document.addEventListener('click',e=>{
     if(cur<9&&(f.a===10||typeof f.b==='number')) v.fr=cur+1;
     render(true); }
   else if(a==='xg'){ const c=calcOf(s); gSet(s,'meta.goal',Math.min(15,Math.max(5,c.G+(+b.dataset.d)))); render(true); }
+  else if(a==='bsres'){ const c=calcOf(s), i=c.racks.length; if(i<100){ if(s.scores['p'+i]==null&&c.racks.length&&c.racks[i-1].pos!=null) s.scores['p'+i]=c.racks[i-1].pos; s.scores['r'+i]=+b.dataset.v; touch(s); render(true); } }
+  else if(a==='bsundo'){ const c=calcOf(s), i=c.racks.length-1; if(i>=0){ ['r','n','p'].forEach(k=>delete s.scores[k+i]); delete s.scores['n'+(i+1)]; delete s.scores['p'+(i+1)]; touch(s); render(true); } }
   else if(a==='xn'){ const c=calcOf(s); gSet(s,'meta.n',Math.min(15,Math.max(2,c.n+(+b.dataset.d)))); render(true); }
   else if(a==='xres'){ const c=calcOf(s); if(c.end) return; s.scores['x'+c.racks.length]=+b.dataset.v; if(!('meta.n' in s.scores)) s.scores['meta.n']=c.n; if(!('meta.goal' in s.scores)) s.scores['meta.goal']=c.G; touch(s); render(true); }
   else if(a==='xball'){ const k=b.dataset.key, val=+b.dataset.val; s.scores[k]=s.scores[k]===val?0:val; touch(s); render(true); }
@@ -722,6 +774,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{ if(e.target.dataset.chg==='picname'){ S.prefs.picName=e.target.value; persist(); const s=sess(S.view.id); if(s) openPicture(s); return; }
   if(e.target.id==='bk-file'&&e.target.files&&e.target.files[0]){ const f=e.target.files[0]; f.text().then(t=>{ const r=mergeBackup(t); S.sheet=null; if(r.error) toast(r.error); else { toast(r.added||r.updated?`Restored ${r.added} new, ${r.updated} updated`:'Nothing new in that backup'); } render(true); }); return; }
+  if(e.target.dataset.chg==='num'){ const s=sess(S.view.id), k=e.target.dataset.key, raw=e.target.value.trim(); if(raw===''){ delete s.scores[k]; } else { let v=parseInt(raw,10); if(isNaN(v)){ render(true); return; } const mn=+e.target.dataset.min||0, mx=e.target.dataset.max===''?1e9:+e.target.dataset.max; s.scores[k]=Math.min(mx,Math.max(mn,v)); } touch(s); render(true); return; }
   if(e.target.dataset.chg==='date'&&e.target.value){ const s=sess(S.view.id); s.date=e.target.value; touch(s); }
   if(e.target.dataset.chg==='tmm'){ const s=sess(S.view.id), cid=testById(s.test).cats[S.view.ci].id, m=document.getElementById('tmin').value.trim(), sc=document.getElementById('tsec').value.trim(); s.times=s.times||{};
     if(!m&&!sc) delete s.times[cid]; else { const mi=parseInt(m||'0',10), se=parseInt(sc||'0',10); if(isNaN(mi)||isNaN(se)||se>59){ toast('Seconds go from 0 to 59'); return; } s.times[cid]=mi*60+se; } touch(s); const tv=document.getElementById('tval'); if(tv) tv.textContent=fmtT(tOf(s,cid)); return; }
@@ -751,6 +804,7 @@ let noteT; document.addEventListener('input',e=>{ if(e.target.dataset.inp==='not
 window.addEventListener('hashchange',()=>{ const n=location.hash.slice(1); if(['home','history','insights'].includes(n)&&S.view.name!==n&&['home','history','insights'].includes(S.view.name)) go({ name:n }); });
 
 load();
+S.sessions.forEach(s=>{ if(s.test==='tech'&&Object.keys(s.scores).some(k=>/^t5\.[bp]\./.test(k))){ migWorkout(s.scores); s.updatedAt=Date.now(); } });
 if(!S.prefs.migWarmup){ S.sessions.forEach(s=>{ if(s.test==='basis'&&typeof s.scores['b1.a.0']==='number'&&typeof s.scores['b1.a.1']!=='number'){ s.scores['b1.a.1']=0; s.updatedAt=Date.now(); } }); S.prefs.migWarmup=true; persist(); }
 { const n=location.hash.slice(1); S.view={ name:['history','insights'].includes(n)?n:'home' }; }
 render();

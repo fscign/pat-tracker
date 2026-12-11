@@ -156,6 +156,15 @@ const DIAGRAMS = {
   std3(){ return { balls:[ob(2,2), cue(6,3.75), gh(6,2.95)], lines:[{pts:[[6,3.6],[6,3.1]],k:'q',arrow:1,arrow2:1}, aimL([6,3.75],[2.17,2.09]), pot([2,2],'TL')], zones:[rect(.25,0,2.9,4,'Position zone',[.6,2.9])], notes:[{p:[6.22,3.35],text:'?',q:1},{p:[.62,1.3],text:'no foot rail'}] }; },
   std4(){ const o=[4,4-bw(1)], c=behind(o,'BL',8-bw(1)), g=behind(o,'BL',8-bw(0)); return { balls:[ob(o[0],o[1]), cue(c[0],c[1]), {p:g,t:'ghost'}], lines:[aimL(c,[o[0]+.17,o[1]]), pot(o,'BL')], zones:[rect(4,3,5,4,'Position zone',[4.5,2.25])] }; },
   std5(){ return { balls:[ob(4,1), cue(6,1.2), gh(6,.5), gh(6,1.9)], lines:[{pts:[[6,.65],[6,1.75]],k:'q',arrow:1,arrow2:1}, aimL([6,1.2],[4.17,1.03]), pot([4,1],'TL'), path([[3.9,1.08],[2.2,1.35],[0,1.5],[6.05,2.4]])], zones:[rect(5,1,8,3,'Position zone',[6.6,2.75])], notes:[{p:[6.22,.85],text:'?',q:1},{p:[3.2,3.6],text:'no long rails'}] }; },
+  /* ---------- Standard Position Workout (PAT 3 book, page 50) ---------- */
+  w1(){ const Z=[{poly:[[6,4],[8,4],[8,2]],label:'Position zone',lp:[7.55,3.35]}]; return { balls:[ob(1.4,2,1), cue(2,1), ob(8-F,2,2)], lines:[aimL([2,1],[1.56,1.75]), pot([1.4,2],'BL'), path([[1.52,1.83],[2.76,0],[7.13,4],[7.66,3.3]]), {pts:[[8-F,2],AIM.TR],k:'obg',arrow:1}], zones:Z }; },
+  w2(){ const Z=[{poly:[[6,4],[8,4],[8,2]],label:'Position zone',lp:[7.55,3.35]}]; return { balls:[ob(1.4,2,1), cue(2.2,3), ob(8-F,2,2)], lines:[aimL([2.2,3],[1.56,2.25]), pot([1.4,2],'TL'), path([[1.5,2.15],[.6,1.75],[0,1.05],[1.07,0],[6.7,4],[7.6,3.25]]), {pts:[[8-F,2],AIM.TR],k:'obg',arrow:1}], zones:Z }; },
+  w3(){ const Z=[{poly:[[6,4],[8,4],[8,2]],label:'Position zone',lp:[7.55,3.35]}]; return { balls:[ob(bw(1),2,1), gh(F,2), cue(.16,2.92), ob(8-F,2,2)], lines:[aimL([.16,2.92],[.28,2.28]), pot([bw(1),2],'TL'), path([[.3,2.18],[2.1,2.25],[6.36,4],[7.55,3.42]]), {pts:[[8-F,2],AIM.TR],k:'obg',arrow:1}], zones:Z, notes:[{p:[.75,3.3],text:'1 chalk to rail',small:1}] }; },
+  w4(){ return { balls:[ob(4,1), cue(6,1.2), gh(6,.5), gh(6,1.9)], lines:[{pts:[[6,.65],[6,1.75]],k:'q',arrow:1,arrow2:1}, aimL([6,1.2],[4.17,1.03]), pot([4,1],'TL'), path([[3.9,1.08],[2.2,1.35],[0,1.52],[6.05,2.15]])], zones:[rect(5,1,8,3,'Position zone',[7.2,2.65])], notes:[{p:[6.22,.85],text:'?',q:1}] }; },
+  w5(){ return { balls:[ob(2,bw(2)), gh(2,bw(0)), gh(2,bw(1)), cue(4,3)], lines:[aimL([4,3],[2.24,.57]), pot([2,bw(2)],'TL'), path([[2.18,.49],[2.3,0],[4.92,4],[5.87,2.36]])], zones:[rect(5,0,7,3,'Position zone',[6,.5])] }; },
+  w6(){ return { balls:[ob(2,2), cue(6,3.75), gh(6,2.95)], lines:[{pts:[[6,3.6],[6,3.1]],k:'q',arrow:1,arrow2:1}, aimL([6,3.75],[2.17,2.09]), pot([2,2],'TL')], zones:[rect(W1,0,3,4,'Position zone',[.6,2.9])], notes:[{p:[6.22,3.35],text:'?',q:1},{p:[.62,1.3],text:'no foot rail'}] }; },
+  w7(){ return { balls:[ob(3,4-F), cue(5,4-bw(1)), gh(5,4-F)], lines:[aimL([5,4-bw(1)],[3.27,3.89]), pot([3,4-F],'BL'), path([[3.2,3.88],[3.56,3.52],[4.76,2.79],[7.2,1.93]])], zones:[rect(7,0,8,3,'Position zone',[7.5,.5])] }; },
+  w8(){ return { balls:[ob(4,4-bw(1)), cue(8-bw(1),3.59), gh(8-F,3.59)], lines:[aimL([8-bw(1),3.59],[4.27,3.72]), pot([4,4-bw(1)],'BL')], zones:[rect(4,3,5,4,'Position zone',[4.5,2.25])] }; },
   pat3_angle1(){
     const b=[[4,2,3],[3.5,2,4],[3,2,5],[2.5,2,6],[2,2,7],[1.5,2,8],[1,2,9]];
     return { balls:b.map(v=>ob(v[0],v[1],v[2])).concat([cue(6,2)]), lines:b.map(v=>pot([v[0],v[1]], v[2]%2?'TL':'BL')) };
@@ -287,8 +296,14 @@ const TESTS = [
   { id:'t3', name:'Criss-Cross Drill', kind:'pct', cap:15, parts:[{ id:'a', title:'Criss-Cross Drill', diagram:'t_criss', fields:inn(3,15), how:['Ball in hand. Numerical order, each ball into its prescribed pocket.','No touching other balls, no banks, combinations or caroms.','Four levels: A is balls 1 to 9, B adds 10 and 13, C adds 12 and 15, D is all fifteen.','Score is balls potted, up to 15.'] }] },
   { id:'t4', name:'Bank Shot Drill 2', kind:'lower', best:10, parts:[{ id:'a', title:'Bank Shot Drill 2', diagram:'t_bank2', fields:inn(3,20,10), how:['Ten balls on the centre line. Ball in hand to start, any order, any pocket.','Only called banks count. A ball that drops uncalled is re-spotted. Moving other balls is allowed.','Scored here as innings needed to bank all ten: 10 is perfect, 20 is the limit.'] }] },
   { id:'t5', name:'Standard Position Workout', kind:'sum', cap:112, parts:[
-    { id:'b', label:'Balls', title:'Workout: object balls potted', diagram:null, missing:'The eight workout shots (PAT 3, page 48) were not in the scanned file. Set them up from the book.', fields:Array.from({length:8},(_,i)=>({label:'Shot '+(i+1), max:7, min:0})), how:['7 attempts at each of the 8 shots. Enter how many times the object ball went in.'] },
-    { id:'p', label:'Position', title:'Workout: positions reached', diagram:null, missing:'The eight workout shots (PAT 3, page 48) were not in the scanned file. Set them up from the book.', fields:Array.from({length:8},(_,i)=>({label:'Shot '+(i+1), max:7, min:0})), how:['Enter how many times you also reached position. A position point only counts when the ball was potted.','The book puts the pass mark at 80 percent: 44.8 of 56 for each line.'] } ] },
+    { id:'d1', label:'1', title:'Workout 1: Long rail, then across', diagram:'w1', tip:[0.35, -0.35], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the centre line, about one and a half diamonds from the foot rail. Cue ball on the foot-spot line, one diamond off the long rail.", "Cut it into the foot corner. The cue ball goes to the near long rail, across the table to the other long rail and into the zone.", "The zone gives you the next ball, frozen in the middle of the head rail, along the rail into the corner.", "7 attempts. Enter how many balls you potted and how many times you also reached the zone. A position only counts with a potted ball.", "The book says to play every shot from both sides of the table. Use Mirror layout for the other side."] },
+    { id:'d2', label:'2', title:'Workout 2: Three rails from the foot', diagram:'w2', tip:[0.35, 0.4], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the centre line, about one and a half diamonds from the foot rail. Cue ball about one diamond off the other long rail, a little past the foot spot.", "Cut it into the far foot corner. The cue ball goes foot rail, long rail, then across to the other long rail and into the zone.", "The zone gives you the next ball, frozen in the middle of the head rail.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d3', label:'3', title:'Workout 3: Along the foot rail', diagram:'w3', tip:[0.1, -0.4], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the centre line, one ball off the foot rail. Cue ball one chalk width off the foot rail, about one diamond to the side.", "Pot it along the foot rail into the corner. The cue ball comes out across the table, off the long rail and into the zone.", "The zone gives you the next ball, frozen in the middle of the head rail.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d4', label:'4', title:'Workout 4: Follow to the foot rail and back', diagram:'w4', tip:[0.15, 0.5], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the side pocket line, one diamond off the long rail. Cue ball on the head string, about one diamond off the same rail (you choose exactly where).", "Pot it into the foot corner, follow to the foot rail and come back into the zone.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d5', label:'5', title:'Workout 5: Two rails into the middle', diagram:'w5', tip:[0.3, -0.5], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the foot-spot line, two balls off the long rail. Cue ball on the side pocket line, one diamond off the other long rail.", "Cut it into the foot corner. The cue ball goes to the near long rail, across to the other one and back into the zone.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d6', label:'6', title:'Workout 6: Draw from the foot spot', diagram:'w6', tip:[-0.2, -0.6], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball on the foot spot. Cue ball on the head string near the long rail (you choose exactly where).", "Pot it into the foot corner and draw the cue ball into the zone. The cue ball must not touch the foot rail.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d7', label:'7', title:'Workout 7: Down the rail, out to the head', diagram:'w7', tip:[0.2, -0.5], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball frozen to the long rail on the third diamond from the foot. Cue ball one ball off the same rail, on the fifth diamond.", "Pot it along the rail into the foot corner. The cue ball comes off the shot into the zone along the head rail.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] },
+    { id:'d8', label:'8', title:'Workout 8: Stop beside the side pocket', diagram:'w8', tip:[0.1, -0.5], fields:[{label:'Balls potted', max:7, min:0},{label:'Positions reached', max:7, min:0}], how:["Object ball one ball off the long rail at the side pocket. Cue ball one ball off the head rail, near the same long rail.", "Pot it along the rail into the foot corner and keep the cue ball in the small zone beside the side pocket.", "7 attempts. Balls potted, then positions reached (only with a potted ball). Play both sides."] } ] },
 ]},
 { id:'basis', name:'Basis-Check', short:'Basis', sub:'Six drills scored by errors, then 10 racks against the ghost', mode:'basis', cats:[
   { id:'b1', name:'Warm Up Drill', kind:'errors', timed:true, parts:[{ id:'a', title:'Warm Up Drill', photo:'basis-1.jpg', fields:[{ label:'Errors, round 1', counter:1 },{ label:'Errors, round 2', counter:1 }], how:['Spread all 15 balls at least one diamond off every cushion.','Pocket every ball without the cue ball touching a rail. The cue ball may touch object balls, and object balls may touch the rails.','A miss or the cue ball touching a rail is an error. Take ball in hand after every error.','Play it twice and count the errors of each round separately.'] }] },
@@ -338,6 +353,55 @@ TESTS.push(
     'The book plays to 10. For a shorter game you can set the target anywhere from 5 to 15 before the first rack.',
     'For a lost rack, note which ball you missed and why (missed shot, easy miss, hard miss, bad position, foul).'] }
 );
+
+/* ---------- Training games from the PAT 3 book ---------- */
+const BS_POS=['RS','MR','CR','C','CL','ML','LS'];
+const BS_POSN=['Right side','Mid-right (first right diamond line)','Centre right (half a diamond from centre)','Centre','Centre left (half a diamond from centre)','Mid-left (first left diamond line)','Left side'];
+const BS_RES={1:{k:'Run out',v:10},2:{k:'Push out',v:2},3:{k:'Full safe',v:5},4:{k:'Part safe',v:3},5:{k:'Break foul',v:-5},6:{k:'Nothing on break',v:-1}};
+const bsRes=r=>r>10?{k:'Missed '+(r-10)+'-ball',v:-(r-10)}:BS_RES[r];
+TESTS.push(
+  { id:'s9', name:'Straight 9-Ball', short:'Straight 9', sub:'10 innings of 9-ball run-outs, target average 9', game:'log',
+    log:{ rows:10, row:'Inning', cols:[{k:'a',label:'Points',min:0,max:99}], pts:r=>r.a, agg:'avg', target:9, top:11.25 }, how:[
+    'Standard WPA 9-ball rules. Break, then ball in hand.',
+    'Every legally potted ball is 1 point, so a run-out (or a legal early 9) is 9 points.',
+    'A run-out does not end the inning: re-rack, break again and keep going without ball in hand. Run out and make 3 more on the next rack and the inning is worth 12.',
+    'The next inning starts with a new break and ball in hand. Play 10 innings.',
+    'Target on level 3: an average of 9 points (80 percent). 100 percent is an average of 11.25.'] },
+  { id:'fargo', name:'Fargo', short:'Fargo', sub:'10 frames, straight pool then rotation, max 300', game:'log',
+    log:{ rows:10, row:'Frame', cols:[{k:'a',label:'Straight pool balls (1 point each)',min:0,max:15},{k:'b',label:'Rotation balls (2 points each)',min:0,max:15}], sum15:1, pts:r=>(r.a||0)+2*(r.b||0), agg:'sum', target:250, max:300 }, how:[
+    'Standard WPA rules. 10 frames, each starting with an open break and ball in hand. No special rack.',
+    'Balls potted on the break are spotted.',
+    'Start as straight pool: call ball and pocket, each ball is 1 point.',
+    'Whenever you like, switch to rotation (turn a coin under the rail as a sign). From then on call and play the balls in number order, each ball is 2 points. Extra balls count if the called ball went in.',
+    'The frame ends with a foul or a miss. No points are taken off for a foul.',
+    'Maximum 300 in 10 frames. Target on level 3: 250.'] },
+  { id:'spp', name:'Straight Pool Penalty Play', short:'14.1 Penalty', sub:'5 innings of straight pool from a safety start', game:'log',
+    log:{ rows:5, row:'Inning', cols:[{k:'a',label:'Points (+/−)',min:-30,max:300}], pts:r=>r.a, agg:'avg', target:20, top:25 }, how:[
+    'Standard WPA straight pool rules, so a foul costs a point.',
+    'Level 3: each inning starts with a standard opening safety. The cue ball must come back above the head string and no object ball may cross the centre of the table, otherwise repeat the opening shot.',
+    'Play on from where the balls lie. A miss ends the inning, and the next inning starts again with an opening safety.',
+    'Enter the points of each inning (balls potted minus fouls). Play a round of 5 innings, about once a week.',
+    'Target: an average of 20 per inning (80 percent mark 16).'] },
+  { id:'bankp', name:'Bank Pool', short:'Bank Pool', sub:'3 racks, innings needed to bank 15 balls', game:'log',
+    log:{ rows:3, row:'Rack', cols:[{k:'a',label:'Innings',min:1,max:40},{k:'b',label:'Balls banked',min:0,max:15,def:15}], pts:r=>r.b==null?15:r.b, agg:'ratio', target:1.5, top:4 }, how:[
+    'For very good players. Play 3 racks of 15 balls.',
+    'Only bank shots (over a rail) count. Count the innings you need to pot all 15. Detailed rules: BCA rule book.',
+    'Limit each rack to 40 innings. If you stop at 40, enter how many balls you banked.',
+    'The score is balls per inning. Target 1.5, which is higher than usually expected.'] },
+  { id:'op', name:'Proposition One-Pocket', short:'One-Pocket', sub:'5 racks into one chosen pocket', game:'log',
+    log:{ rows:5, row:'Rack', cols:[{k:'a',label:'Balls in your pocket',min:0,max:15}], pts:r=>r.a, agg:'avg', target:7.5, top:10 }, how:[
+    'Play 5 racks of 15 balls. Choose a corner pocket at the foot end before the break.',
+    'Normal break, then take the table as it lies (no ball in hand).',
+    'Call each ball. Every legal ball in your chosen pocket is 1 point. Balls in other pockets are spotted.',
+    'After any miss or foul, re-rack and start the next rack. Balls potted without calling them do not count.',
+    'Target: an average of 7.5 balls per rack.'] },
+  { id:'bstats', name:'9-Ball Break Stats', short:'Break Stats', sub:'100 breaks, plus and minus points per rack', game:'bstats', how:[
+    'Record 100 racks of 9-ball. Rack: 1 at the front, 9 in the middle, 8 at the back.',
+    'For each rack note the break position, how many balls went in on the break, and the result.',
+    'Points: run out +10, push out +2, full safe +5, part safe +3, break foul −5, nothing on break −1. A missed ball costs its number: missed 9 −9, missed 8 −8 and so on. A foul counts as a miss.',
+    'Break positions: RS right side, MR on the first right diamond line, CR half a diamond right of centre, C centre, CL half a diamond left, ML first left diamond line, LS left side.',
+    '1000 is only possible in theory. 300 after 100 racks is very good, 500 is world class.'] }
+);
 const isGame=t=>!!(t&&t.game);
 function gameCalc(test, sc){
   const base={ cats:[], doneCount:0, startedCount:0, complete:false, total:0, maxTotal:0 };
@@ -370,6 +434,21 @@ function gameCalc(test, sc){
     const last=cum.filter(v=>v!=null).pop();
     return { ...base, kind:'bowl', F, cum, total:last||0, maxTotal:300, complete:tenthDone&&cum[9]!=null, doneCount:doneFrames, startedCount:F.filter(f=>num(f.a)).length,
       strikes:F.filter((f,i)=>f.a===10).length, spares:F.filter(f=>f.a!==10&&num(f.b)&&f.a+f.b===10).length, ver:Math.min(2,Math.max(0,sc['meta.ver']||0)) };
+  }
+  if(test.game==='log'){
+    const L=test.log, rows=[]; let done=0;
+    for(let i=0;i<L.rows;i++){ const r={}; let any=false; L.cols.forEach(c=>{ const v=sc[c.k+i]; if(typeof v==='number'){ r[c.k]=v; any=true; } });
+      const ok=typeof r[L.cols[0].k]==='number'; if(ok) done++; rows.push({ r, ok, any, p:ok?L.pts(r):null }); }
+    const okR=rows.filter(x=>x.ok), sum=okR.reduce((a,x)=>a+x.p,0), inn=okR.reduce((a,x)=>a+x.r.a,0);
+    let main=0; if(L.agg==='sum') main=sum; else if(L.agg==='avg') main=done?Math.round(sum/done*100)/100:0; else main=inn?Math.round(sum/inn*100)/100:0;
+    const complete=done===L.rows;
+    return { ...base, kind:'log', L, rows, main, total:main, sum, complete, doneCount:done, startedCount:rows.filter(x=>x.any).length, reached:complete&&main>=L.target };
+  }
+  if(test.game==='bstats'){
+    const racks=[]; let tot=0;
+    for(let i=0;i<100;i++){ const r=sc['r'+i]; if(typeof r!=='number') break; const R=bsRes(r); tot+=R.v; racks.push({ i, pos:sc['p'+i], balls:sc['n'+i], r, R, sum:tot }); }
+    const n=racks.length, succ=racks.filter(x=>x.r!==5&&x.r!==6&&(x.balls||0)>0).length;
+    return { ...base, kind:'bstats', racks, total:tot, main:tot, complete:n>=100, doneCount:n, startedCount:n+(typeof sc['n'+n]==='number'||typeof sc['p'+n]==='number'?1:0), succ };
   }
   if(test.game==='xball'){
     const n=Math.min(15,Math.max(2,sc['meta.n']||9)), G=Math.min(15,Math.max(5,sc['meta.goal']||10)), racks=[]; let score=0, end=null;
@@ -415,4 +494,4 @@ function sessionCalc(test, scores){
   const maxTotal = test.mode==='sum' ? test.cats.reduce((s,c)=>s+catMaxPts(c),0) : 100;
   return { cats, total, maxTotal, doneCount:done.length, startedCount:started.length, complete:done.length===test.cats.length };
 }
-if (typeof module!=='undefined') module.exports={ TESTS, DIAGRAMS, catCalc, sessionCalc, catMaxPts, fieldKeys, gameCalc, EO_DEG };
+if (typeof module!=='undefined') module.exports={ TESTS, DIAGRAMS, catCalc, sessionCalc, catMaxPts, fieldKeys, gameCalc, EO_DEG, bsRes, BS_POS };
