@@ -25,7 +25,8 @@ function drawDiagram(id, mirror){
   });
   const ST={ ob:['#ffd66b',2.6,1,''], aim:['#ffffff',1.6,.85,''], cue:['#ffffff',2,.95,'6 5'], thin:['#ffffff',1.1,.5,''], q:['#ffffff',1.6,.9,'3 3'], obg:['#ffd66b',2,.55,'6 5'], range:['#ffffff',7,.3,''] };
   (spec.lines||[]).forEach(l=>{
-    const s=ST[l.k], P=l.pts.map(T);
+    const ex=[]; l.pts.forEach((q,k)=>{ if(q[2]==='c'){ const a=ex[ex.length-1], b=l.pts[k+1]; for(let t=1;t<16;t++){ const u=t/16; ex.push([(1-u)*(1-u)*a[0]+2*(1-u)*u*q[0]+u*u*b[0],(1-u)*(1-u)*a[1]+2*(1-u)*u*q[1]+u*u*b[1]]); } } else ex.push(q); });
+    const s=ST[l.k], P=ex.map(T);
     o+=`<polyline points="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="${s[0]}" stroke-width="${s[1]}" stroke-opacity="${s[2]}" stroke-linecap="round" stroke-linejoin="round"${s[3]?` stroke-dasharray="${s[3]}"`:''}/>`;
     if(l.arrow2){ const a=P[1], b=P[0], ang=Math.atan2(b[1]-a[1],b[0]-a[0]), L=9, w=.45;
       o+=`<polygon points="${b[0].toFixed(1)},${b[1].toFixed(1)} ${(b[0]-L*Math.cos(ang-w)).toFixed(1)},${(b[1]-L*Math.sin(ang-w)).toFixed(1)} ${(b[0]-L*Math.cos(ang+w)).toFixed(1)},${(b[1]-L*Math.sin(ang+w)).toFixed(1)}" fill="${s[0]}"/>`; }
