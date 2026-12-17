@@ -39,6 +39,9 @@ function drawDiagram(id, mirror){
     const q=T(b.p), x=q[0].toFixed(1), y=q[1].toFixed(1);
     const o0=o.length; drawBall(); o=o.slice(0,o0)+`<g transform="translate(${x} ${y}) scale(${BS.toFixed(4)}) translate(${-x} ${-y})">`+o.slice(o0)+'</g>';
     function drawBall(){
+    if(b.t==='ghost'&&b.half){ const r=10.3, q=T([b.p[0]+b.half[0],b.p[1]+b.half[1]]), X=+x, Y=+y, a0=Math.atan2(q[1]-Y,q[0]-X), pts=[];
+      for(let k=0;k<=16;k++){ const a=a0-Math.PI/2+Math.PI*k/16; pts.push((X+r*Math.cos(a)).toFixed(1)+','+(Y+r*Math.sin(a)).toFixed(1)); }
+      o+=`<polygon points="${pts.join(' ')}" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2.5"/>`; return; }
     if(b.t==='ghost'){ const r=b.small?7:10.3; o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2.5"/>`; return; }
     o+=`<ellipse cx="${(q[0]+2).toFixed(1)}" cy="${(q[1]+3).toFixed(1)}" rx="11" ry="10" fill="#000" fill-opacity=".22"/>`;
     if(b.t==='cue'){ o+=`<circle cx="${x}" cy="${y}" r="11" fill="#fdfdf8" stroke="#0a1620" stroke-opacity=".5" stroke-width="1"/>`; return; }
