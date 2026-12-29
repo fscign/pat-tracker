@@ -27,7 +27,7 @@ if (window.Cloud.available) try {
   async function loadProfile(u) {
     const snap = await F.getDoc(F.doc(db, 'users', u.uid));
     const p = snap.exists() ? snap.data() : {};
-    return { uid: u.uid, email: u.email, nick: p.nick || '', name: p.name || '' };
+    return { uid: u.uid, email: u.email, nick: p.nick || '', name: p.name || '', zanshin: !!p.zanshin };
   }
 
   Object.assign(window.Cloud, {

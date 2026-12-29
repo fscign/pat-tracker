@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Zanshin strokes</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#eef2f5;--sf:#fff;--ink:#10212f;--mut:#5a6b79;--line:#d7dfe6;--ac:#0b6aa8;--aci:#fff;--good:#1a8552;--warn:#a8700a;--bad:#c23b32}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141b;--sf:#13202b;--ink:#e8eff4;--mut:#8fa2b1;--line:#24384a;--ac:#5db4e6;--aci:#06202f;--good:#47c284;--warn:#e5ad3d;--bad:#f0756b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,-apple-system,sans-serif}
+main{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:12px}h1{font-size:23px;margin:0;flex:1}h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:10px 0 0}
+button,.b{font:inherit;color:inherit;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-decoration:none;text-align:center}
+.p{background:var(--ac);border-color:var(--ac);color:var(--aci);font-weight:600}.bk{padding:6px 14px;font-size:20px;line-height:1.2}
+.c{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left}.row small,.m{color:var(--mut);font-size:13.5px}.n{font-weight:700;font-variant-numeric:tabular-nums}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;width:100%}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14.5px}th{font-weight:500;color:var(--mut);font-size:12.5px}td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.g{color:var(--good)}.w{color:var(--warn)}.r{color:var(--bad)}.ov{overflow-x:auto}code{word-break:break-all;background:var(--bg);padding:6px 8px;border-radius:8px;display:block}p{margin:0}
+</style></head><body><main id="app"><p class="m">Loading...</p></main>
+<script src="firebase-config.js"></script>
+<script type="module">
+/* Zanshin strokes: receives drills from the Zanshin cue sensor (in the link after #d=) and keeps them in the owner's account. */
+const V='10.14.1',B=`https://www.gstatic.com/firebasejs/${V}/`,$=q=>document.querySelector(q),app=$('#app');
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F=['id','ts','speed','peak','peakPos','accelEnd','straight','steer','rise','twist','elev','len','interval','back','pause','fwd','follow','hold','warm','setPause','timing','riseAfter','warmFirst','warmLast','brk'];
+const S={user:null,list:null,view:'list',cur:null,in:null,msg:'',err:'',shots:{}};
+/* ---------- incoming data ---------- */
+const num=v=>typeof v==='number'&&isFinite(v)?v:0;
+async function unpack(h){
+  const m=/^#d=([gj])([\w-]+)(?:&h=([\w.-]+))?$/.exec(h);if(!m)return null;
+  const bin=Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const txt=m[1]==='g'?await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(bin);
+  const d=JSON.parse(txt);if(d.v!==1||!Array.isArray(d.b))return null;
+  const host=/^(zanshin\.local|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(m[3]||'')?m[3]:'zanshin.local';
+  return{host,b:d.b.slice(0,200).map(x=>({id:num(x.i),name:String(x.n||'Drill').slice(0,40),start:num(x.s),end:num(x.e),shots:(Array.isArray(x.x)?x.x:[]).slice(0,2000).map(a=>F.map((_,k)=>num(a[k])).concat([(Array.isArray(a[F.length])?a[F.length]:[]).slice(0,30).map(num)]))})).filter(x=>x.id&&x.shots.length)};
+}
+const keyOf=b=>b.id+'_'+b.start;
+/* ---------- numbers ---------- */
+const ix=k=>F.indexOf(k),col=(sh,k)=>sh.map(a=>a[ix(k)]);
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN,sd=a=>{if(a.length<2)return NaN;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))},fx=(v,d)=>v==null||isNaN(v)?'-':v.toFixed(d);
+function score(a){const g=k=>a[ix(k)];let p=0;p+=Math.min(30,g('straight')*10);p+=Math.min(20,Math.abs(g('steer'))*15);p+=[0,8,20,5][g('timing')]||0;p+=Math.min(10,Math.abs(g('rise'))*3);p+=Math.min(10,Math.abs(g('twist'))*2);if(g('back')>0&&g('pause')<80)p+=5;if(g('setPause')<120)p+=5;return Math.max(0,Math.round(100-p))}
+function summary(b){const s=b.shots,br=col(s,'brk').filter(x=>x>0),kmh=col(s,'speed').map(x=>x*3.6);const r={score:avg(s.map(score)),straight:avg(col(s,'straight')),steer:avg(col(s,'steer').map(Math.abs)),kmh:avg(kmh),spread:sd(kmh),pause:avg(col(s,'pause')),setPause:avg(col(s,'setPause')),elev:avg(col(s,'elev')),contact:avg(col(s,'accelEnd')),brk:br.length?avg(br):0,best:br.length?Math.max(...br):0};
+  for(const k in r)r[k]=isNaN(r[k])?null:+r[k].toFixed(3);return r}
+/* ---------- account ---------- */
+let A,Q,auth,db;
+async function boot(){
+  try{const [a,b,c]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);A=b;Q=c;const x=a.initializeApp(window.FIREBASE_CONFIG);auth=A.getAuth(x);db=Q.getFirestore(x)}
+  catch(e){app.innerHTML='<p>No internet connection. Connect and open this page again.</p>';return}
+  try{const h=location.hash;if(h.startsWith('#d=')){S.in=await unpack(h);if(!S.in)S.err='The data from Zanshin could not be read. Try the sync again.';history.replaceState(null,'',location.pathname)}}catch(e){S.err='The data from Zanshin could not be read. Try the sync again.'}
+  A.onAuthStateChanged(auth,u=>{S.user=u;S.list=null;S.ready=true;draw();if(u)load()});
+}
+const colB=()=>Q.collection(db,'zanshin',S.user.uid,'blocks');
+async function load(){try{const r=await Q.getDocs(colB());S.list=r.docs.map(d=>({key:d.id,...d.data()})).sort((a,b)=>(b.start-a.start)||(b.id-a.id));S.denied=false}catch(e){S.list=[];S.denied=e.code==='permission-denied';if(!S.denied)S.err='Could not load. Check your connection.'}draw()}
+async function save(){
+  if(S.busy)return;S.busy=true;S.err='';draw();const u=S.user.uid,have={};(S.list||[]).forEach(x=>have[x.key]=x.n);let done=[],k=0;
+  try{for(const b of S.in.b){const key=keyOf(b);if(!(have[key]>=b.shots.length)){const w=Q.writeBatch(db);
+      w.set(Q.doc(db,'zanshin',u,'shots',key),{v:1,data:JSON.stringify(b.shots)});
+      w.set(Q.doc(db,'zanshin',u,'blocks',key),{id:b.id,name:b.name,start:b.start,end:b.end,n:b.shots.length,sum:summary(b),saved:Date.now()});await w.commit();k++;delete S.shots[key]}
+      done.push(key)}
+    await Q.setDoc(Q.doc(db,'users',u),{zanshin:true},{merge:true}).catch(()=>{});
+    S.msg=k?`Saved ${k} drill${k>1?'s':''} to your account.`:'Everything was already saved.';S.back='http://'+S.in.host+'/#synced='+done.join(',');S.in=null}
+  catch(e){if(e.code==='permission-denied')S.denied=true;else S.err='Saving did not work. Check your connection and tap Save again.'}
+  S.busy=false;draw();load()}
+async function open_(key){S.cur=S.list.find(x=>x.key===key);S.view='one';draw();scrollTo(0,0);
+  const same=S.list.filter(x=>x.name===S.cur.name&&x.start<S.cur.start);S.prev=same[0]||null;
+  if(!S.shots[key])try{const d=await Q.getDoc(Q.doc(db,'zanshin',S.user.uid,'shots',key));S.shots[key]=d.exists()?JSON.parse(d.data().data):[]}catch(e){S.err='Could not load the shots.'}draw()}
+async function del(){const k=S.cur.key;if(!confirm('Delete this drill from your account?'))return;try{const w=Q.writeBatch(db);w.delete(Q.doc(db,'zanshin',S.user.uid,'blocks',k));w.delete(Q.doc(db,'zanshin',S.user.uid,'shots',k));await w.commit();S.list=S.list.filter(x=>x.key!==k);S.view='list';S.msg='Drill deleted.'}catch(e){S.err='Could not delete.'}draw()}
+/* ---------- screens ---------- */
+const day=t=>t?new Date(t*1000).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Time unknown',tm=t=>t?new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+const sc=v=>v==null?'':v>=80?'g':v>=60?'w':'r';
+function trend(name){const p=S.list.filter(x=>x.name===name&&x.sum&&x.sum.score!=null).slice(0,20).reverse();if(p.length<2)return'';const W=420,H=90,X=i=>10+i*(W-20)/(p.length-1),Y=v=>H-10-v/100*(H-20);
+  return `<div class="c"><b>Score over time</b><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average score of this drill, last ${p.length} times"><path d="M10 ${Y(0)}H${W-10}M10 ${Y(100)}H${W-10}" stroke="var(--line)"/><polyline points="${p.map((x,i)=>X(i)+','+Y(x.sum.score)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2.5"/>${p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.sum.score)}" r="${x.key===S.cur.key?6:3.5}" fill="var(--ac)"/>`).join('')}</svg><p class="m">Last ${p.length} times, 0 to 100.</p></div>`}
+function draw(){
+  const top=(t,b)=>`<header>${b?'<button class="bk" data-a="list" aria-label="Back">‹</button>':'<a class="b bk" href="./" aria-label="Pool Progress">‹</a>'}<h1>${esc(t)}</h1></header>`;
+  const note=(S.err?`<p class="c r" role="alert">${esc(S.err)}</p>`:'')+(S.msg?`<div class="c"><b class="g">${esc(S.msg)}</b>${S.back?`<a class="b" href="${esc(S.back)}">Back to Zanshin</a>`:''}</div>`:'');
+  if(!S.ready)return;let h='';
+  if(!S.user){h=top('Zanshin strokes')+note+(S.in?`<p>${S.in.b.length} drill${S.in.b.length>1?'s are':' is'} waiting. Sign in to save.</p>`:'')+`<form class="c" id="f"><b>Sign in with your Pool Progress account</b><input id="em" type="email" autocomplete="email" placeholder="Email" required aria-label="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" required aria-label="Password"><button class="p">Sign in</button></form>`}
+  else if(S.denied){h=top('Zanshin strokes')+note+`<div class="c"><b>This account is not allowed yet</b><p class="m">Stroke data works only for the owner of Zanshin. If that is you, put this account ID into the Firestore rules:</p><code>${esc(S.user.uid)}</code><button data-a="copy">Copy ID</button><button data-a="retry">Try again</button></div>`}
+  else if(S.view==='one'&&S.cur){const b=S.cur,p=S.prev,s=b.sum||{},q=(p&&p.sum)||{},sh=S.shots[b.key];
+    const R=[['Shots',b.n,p&&p.n,0],['Score',s.score,q.score,0],['Straightness °',s.straight,q.straight,1],['Steer °',s.steer,q.steer,1],['Speed km/h',s.kmh,q.kmh,1],['Speed spread',s.spread,q.spread,2],['Set pause ms',s.setPause,q.setPause,0],['Back pause ms',s.pause,q.pause,0],['Contact m/s²',s.contact,q.contact,1],['Elevation °',s.elev,q.elev,1]];if(s.best)R.splice(1,0,['Break avg km/h',s.brk,q.brk||null,1],['Best break km/h',s.best,q.best||null,1]);
+    h=top(b.name,1)+note+`<p class="m">${day(b.start)}, ${tm(b.start)}${b.end?' to '+tm(b.end):''}</p><div class="c"><table><tr><th></th><th>This time</th><th>${p?esc(day(p.start).replace(/ \d{4}$/,'')):'Previous'}</th></tr>${R.map(r=>`<tr><td>${r[0]}</td><td><b>${fx(r[1],r[3])}</b></td><td>${fx(r[2],r[3])}</td></tr>`).join('')}</table></div>`+trend(b.name)+
+    `<div class="c"><b>Shots</b>${!sh?'<p class="m">Loading...</p>':`<div class="ov"><table><tr><th>#</th><th>${s.best?'Break':'km/h'}</th><th>Str °</th><th>Steer °</th><th>Pause</th><th>Timing</th><th>Score</th></tr>${sh.map((a,i)=>{const g=k=>a[ix(k)],v=score(a);return `<tr><td>${i+1}</td><td>${fx(g('brk')>0?g('brk'):g('speed')*3.6,1)}</td><td>${fx(g('straight'),1)}</td><td>${g('steer')>=0?'L':'R'}${fx(Math.abs(g('steer')),1)}</td><td>${g('pause')}</td><td>${['Smooth','Rushed','Decel','Constant'][g('timing')]||''}</td><td class="${sc(v)}"><b>${v}</b></td></tr>`}).join('')}</table></div>`}</div><button data-a="del" class="r">Delete this drill</button>`}
+  else{h=top('Zanshin strokes')+note;
+    if(S.in){const n=S.in.b.reduce((a,b)=>a+b.shots.length,0);h+=`<div class="c"><b>New from Zanshin</b><p class="m">${S.in.b.map(b=>esc(b.name)+' ('+b.shots.length+')').join(', ')}</p><p class="m">Save to ${esc(S.user.email)}, visible only to you.</p><button class="p" data-a="save" ${S.busy||!S.list?'disabled':''}>${S.busy?'Saving...':`Save ${n} shot${n>1?'s':''}`}</button></div>`}
+    if(!S.list)h+='<p class="m">Loading...</p>';else if(!S.list.length)h+=S.in?'':'<p class="c">No drills yet. Open Zanshin\'s page and tap Sync to Pool Progress.</p>';
+    else{let d='';for(const b of S.list){const x=day(b.start);if(x!==d){h+=`<h2>${x}</h2>`;d=x}const s=b.sum||{};h+=`<button class="row" data-a="open" data-k="${esc(b.key)}"><span><b>${esc(b.name)}</b><br><small>${tm(b.start)} · ${b.n} shot${b.n>1?'s':''} · ${s.best?'best break '+fx(s.best,1)+' km/h':'straightness '+fx(s.straight,1)+'°'}</small></span><span class="n ${sc(s.score)}">${fx(s.score,0)}</span></button>`}}
+  }
+  app.innerHTML=h;
+}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a!=='save')S.err='';if(a==='save')save();else if(a==='list'){S.view='list';S.msg='';draw()}else if(a==='open'){S.msg='';open_(b.dataset.k)}else if(a==='del')del();else if(a==='retry'){S.denied=false;S.list=null;draw();load()}else if(a==='copy')navigator.clipboard.writeText(S.user.uid).then(()=>b.textContent='Copied',()=>{})});
+app.addEventListener('submit',async e=>{e.preventDefault();const em=$('#em').value.trim(),pw=$('#pw').value;S.err='';try{await A.signInWithEmailAndPassword(auth,em,pw)}catch(x){S.err='Email or password is not right, or there is no connection.';draw();$('#em').value=em}});
+boot();
+</script></body></html>
